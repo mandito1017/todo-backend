@@ -1,0 +1,7 @@
+# Secretos y configuracion local
+.env
+.env.*
+!.env.example
+
+# Dependencias
+node_modules/
