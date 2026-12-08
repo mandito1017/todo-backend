@@ -1,44 +1,36 @@
 const express = require('express');
 const router = express.Router();
 const Task = require('../models/Task');
+const { validarItem, validarId } = require('../middlewares/validar');
 
 // GET
 router.get('/getTasks', async (req, res) => {
   try {
-    const tasks = await Task.find();
-    res.status(200).json(tasks);
+    const items = await Task.find();
+    res.status(200).json(items);
   } catch (error) {
     res.status(500).json({ error: 'Error al obtener las tareas' });
   }
 });
 
-// POST
-router.post('/addTask', async (req, res) => {
-  const { name, description, dueDate } = req.body;
-
-  if (!name || !description || !dueDate) {
-    return res.status(400).json({ error: 'Parámetros incorrectos. Se requiere name, description y dueDate.' });
-  }
-
+// POST: validarItem revisa tipos, largo y formato antes de guardar
+router.post('/addTask', validarItem, async (req, res) => {
   try {
-    const newTask = new Task({ name, description, dueDate });
-    await newTask.save();
-    res.status(200).json(newTask);
+    const nuevo = new Task(req.item);
+    await nuevo.save();
+    res.status(200).json(nuevo);
   } catch (error) {
     res.status(500).json({ error: 'Error al agregar la tarea' });
   }
 });
 
-// DELETE
-router.delete('/removeTask/:id', async (req, res) => {
-  const { id } = req.params;
-
-  if (!id) {
-    return res.status(400).json({ error: 'Parámetros incorrectos. Se requiere un id válido.' });
-  }
-
+// DELETE: validarId rechaza ids que no son ObjectId validos
+router.delete('/removeTask/:id', validarId, async (req, res) => {
   try {
-    await Task.findByIdAndDelete(id);
+    const eliminado = await Task.findByIdAndDelete(req.params.id);
+    if (!eliminado) {
+      return res.status(404).json({ error: 'Tarea no encontrada' });
+    }
     res.status(200).json({ message: 'Tarea eliminada correctamente' });
   } catch (error) {
     res.status(500).json({ error: 'Error al eliminar la tarea' });
